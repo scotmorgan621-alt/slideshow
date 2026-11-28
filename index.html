@@ -485,6 +485,12 @@
 
   let cloudSyncing = false;
 
+  // Deleting an album removes its zip(s) from Drime straight away. A tiny "deleted" marker file
+  // is what tells your OTHER devices to drop the album too. It is removed from Drime after this
+  // many days (every device that syncs within that time gets the message first).
+  // Set to 0 if you only use one device: no marker is ever uploaded, nothing is left behind.
+  const MARKER_KEEP_DAYS = 0;
+
   async function deleteCloudEntries(ids) {
     if (!ids.length) return true;
     const resp = await cloudFetch('/delete', {
@@ -528,7 +534,7 @@
     if (!t || t.cloudDone) return true;
     try {
       const removed = await deleteAlbumFromCloud(albumId);
-      const marked = await uploadCloudTombstone(albumId, t.ts);
+      const marked = MARKER_KEEP_DAYS === 0 ? true : await uploadCloudTombstone(albumId, t.ts);
       if (removed && marked) {
         const latest = getTombstones();
         if (latest[albumId]) { latest[albumId].cloudDone = true; saveTombstones(latest); }
@@ -633,6 +639,16 @@
         if (m && !tombs[m[1]]) tombs[m[1]] = { ts: parseInt(m[2], 10), cloudDone: true };
       });
       saveTombstones(tombs);
+
+      // 1b. Remove old "deleted" markers from the cloud (this device has already noted them above)
+      const expiredMarkerIds = [];
+      files.forEach(f => {
+        const m = f.name.match(/^slideshowdel-(.+)-(\d+)\.zip$/);
+        if (m && Date.now() - parseInt(m[2], 10) >= MARKER_KEEP_DAYS * 86400000) expiredMarkerIds.push(f.id);
+      });
+      if (expiredMarkerIds.length) {
+        try { await deleteCloudEntries(expiredMarkerIds); } catch (e) { console.error(e); }
+      }
 
       // 2. Clean up leftover cloud backups of deleted albums, and retry unfinished purges
       const leftoverIds = [];
