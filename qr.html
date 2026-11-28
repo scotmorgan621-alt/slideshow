@@ -8,26 +8,45 @@
   :root { --bg:#0c0c0d; --panel:#17171a; --panel2:#1e1e22; --line:#2a2a2e; --text:#ece9e2; --muted:#8c8a86; --accent:#e0a458; --danger:#c96a4f; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; padding:40px 24px 60px; }
-  .wrap { max-width:560px; margin:0 auto; }
+  .wrap { max-width:620px; margin:0 auto; }
   h1 { font-size:21px; font-weight:500; margin:0 0 4px; }
+  h2 { font-size:16px; font-weight:500; margin:0; }
   .sub { color:var(--muted); font-size:13px; margin-bottom:24px; }
-  .drop { border:1px dashed var(--line); border-radius:4px; padding:28px 16px; text-align:center; cursor:pointer; transition:.15s; }
+  .drop { display:block; border:1px dashed var(--line); border-radius:4px; padding:28px 16px; text-align:center; cursor:pointer; transition:.15s; }
   .drop:hover, .drop.dragover { border-color:var(--accent); background:rgba(224,164,88,.05); }
   .drop input { display:none; }
   .drop-sub { font-size:12px; color:var(--muted); margin-top:4px; }
-  #preview { display:none; max-width:100%; max-height:260px; margin:18px auto 0; border:1px solid var(--line); border-radius:3px; }
-  .row { display:flex; align-items:center; justify-content:space-between; margin:18px 0 0; font-size:13px; color:var(--muted); }
-  select { background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:3px; padding:6px 8px; font-size:13px; }
+  #preview { display:none; max-width:100%; max-height:240px; margin:18px auto 0; border:1px solid var(--line); border-radius:3px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:18px 0 0; font-size:13px; color:var(--muted); }
+  .expiry { display:flex; gap:8px; }
+  select, input[type=number] { background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:3px; padding:7px 8px; font-size:13px; }
+  input[type=number] { width:76px; }
   .btn { background:var(--panel2); border:1px solid var(--line); color:var(--text); border-radius:3px; padding:11px 16px; font-size:14px; cursor:pointer; width:100%; margin-top:16px; }
   .btn:hover { border-color:#444; }
   .btn.primary { background:var(--accent); color:#201400; border-color:var(--accent); font-weight:600; }
   .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .btn.sm { width:auto; margin:0; padding:6px 10px; font-size:12px; }
+  .btn.sm.danger { color:var(--danger); }
   .card { display:none; margin-top:26px; background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:22px; text-align:center; }
-  #qr { background:#fff; padding:10px; border-radius:3px; width:260px; max-width:100%; height:auto; image-rendering:pixelated; }
+  canvas.qr { background:#fff; padding:10px; border-radius:3px; width:260px; max-width:100%; height:auto; image-rendering:pixelated; }
   .link { word-break:break-all; font-size:12px; color:var(--muted); margin-top:14px; }
   .link a { color:var(--accent); }
   .err { color:var(--danger); font-size:13px; margin-top:12px; min-height:1em; }
   .two { display:flex; gap:10px; } .two .btn { margin-top:14px; }
+
+  .dash { margin-top:44px; border-top:1px solid var(--line); padding-top:26px; }
+  .dash-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .empty { color:var(--muted); font-size:13px; padding:18px 0; text-align:center; }
+  .item { background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:12px; margin-bottom:10px; }
+  .item-top { display:flex; gap:12px; align-items:center; }
+  .item img.thumb { width:56px; height:56px; object-fit:cover; border-radius:3px; background:#000; flex:none; }
+  .item-info { min-width:0; flex:1; }
+  .item-name { font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .item-meta { font-size:12px; color:var(--muted); margin-top:3px; }
+  .item-meta.soon { color:var(--accent); }
+  .item-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .item-qr { display:none; text-align:center; margin-top:14px; }
+  .item-qr canvas { width:200px; }
 </style>
 </head>
 <body>
@@ -44,38 +63,78 @@
 
   <div class="row">
     <span>Keep online for</span>
-    <select id="ttl">
-      <option value="0">Forever</option>
-      <option value="86400">1 day</option>
-      <option value="604800">7 days</option>
-      <option value="2592000">30 days</option>
-    </select>
+    <div class="expiry">
+      <input type="number" id="amount" min="1" value="1">
+      <select id="unit">
+        <option value="60">minutes</option>
+        <option value="3600">hours</option>
+        <option value="86400">days</option>
+        <option value="0" selected>forever</option>
+      </select>
+    </div>
   </div>
   <button class="btn primary" id="go" disabled>Create QR code</button>
   <div class="err" id="err"></div>
 
   <div class="card" id="result">
-    <canvas id="qr"></canvas>
+    <canvas class="qr" id="qr"></canvas>
     <div class="link" id="link"></div>
     <div class="two">
       <button class="btn" id="dl">Download QR (PNG)</button>
       <button class="btn" id="copy">Copy link</button>
     </div>
   </div>
+
+  <div class="dash">
+    <div class="dash-head">
+      <h2>Active QR codes</h2>
+      <button class="btn sm" id="refresh">Refresh</button>
+    </div>
+    <div id="list"><div class="empty">Loading…</div></div>
+  </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>
 (() => {
-  // >>> Put the URL of your deployed worker (worker.js) here <<<
   const API = 'https://slideshow.scotmorgan621.workers.dev';
   const MAX_BYTES = 10 * 1024 * 1024;
   const MAX_DIM = 2400;
+  const MAX_TTL = 365 * 86400;
 
   const $ = id => document.getElementById(id);
   const fileInput = $('file'), drop = $('drop'), preview = $('preview'), go = $('go'), err = $('err');
+  const unitEl = $('unit'), amountEl = $('amount');
   let file = null, shareUrl = '';
 
+  const viewUrl = id => new URL('view.html', location.href).href + '?id=' + id + '&api=' + encodeURIComponent(API);
+
+  // ---------- password (same one the slideshow's cloud sync uses) ----------
+  async function authFetch(path, opts) {
+    opts = opts || {};
+    let pw = localStorage.getItem('cloudAppPassword') || '';
+    if (!pw) {
+      pw = (prompt('Enter your cloud password (only needed to manage QR codes, not to view them):') || '').trim();
+      if (!pw) throw new Error('Password needed.');
+    }
+    const headers = Object.assign({}, opts.headers, { 'X-App-Password': pw });
+    const resp = await fetch(API + path, Object.assign({}, opts, { headers }));
+    if (resp.status === 401) { localStorage.removeItem('cloudAppPassword'); throw new Error('Wrong password, try again.'); }
+    localStorage.setItem('cloudAppPassword', pw);
+    return resp;
+  }
+
+  // ---------- expiry picker ----------
+  function syncUnit() { amountEl.style.display = unitEl.value === '0' ? 'none' : ''; }
+  unitEl.addEventListener('change', syncUnit); syncUnit();
+  function ttlSeconds() {
+    const unit = +unitEl.value;
+    if (!unit) return 0;
+    const n = Math.max(1, Math.floor(+amountEl.value || 1));
+    return Math.min(n * unit, MAX_TTL);
+  }
+
+  // ---------- file picking ----------
   function pick(f) {
     err.textContent = '';
     $('result').style.display = 'none';
@@ -94,7 +153,7 @@
   // Shrink big photos so the QR link opens fast on mobile data. GIFs are kept as-is.
   async function prepare(f) {
     const okType = ['image/jpeg','image/png','image/gif','image/webp','image/avif'].includes(f.type);
-    if (f.type === 'image/gif' && okType) return f;
+    if (f.type === 'image/gif') return f;
     try {
       const bmp = await createImageBitmap(f);
       const scale = Math.min(1, MAX_DIM / Math.max(bmp.width, bmp.height));
@@ -105,62 +164,127 @@
       ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
       ctx.drawImage(bmp, 0, 0, c.width, c.height);
       return await new Promise(res => c.toBlob(res, 'image/jpeg', 0.88));
-    } catch (e) {
-      return f; // browser couldn't decode it, send the original
-    }
+    } catch (e) { return f; }
   }
 
-  function drawQR(text) {
+  function drawQR(canvas, text) {
     const qr = qrcode(0, 'M');
     qr.addData(text); qr.make();
     const n = qr.getModuleCount(), cell = 8, size = n * cell;
-    const c = $('qr'); c.width = size; c.height = size;
-    const ctx = c.getContext('2d');
+    canvas.width = size; canvas.height = size;
+    const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
     ctx.fillStyle = '#000';
-    for (let r = 0; r < n; r++) for (let col = 0; col < n; col++)
-      if (qr.isDark(r, col)) ctx.fillRect(col * cell, r * cell, cell, cell);
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++)
+      if (qr.isDark(r, c)) ctx.fillRect(c * cell, r * cell, cell, cell);
+  }
+  function downloadCanvas(canvas, name) {
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png'); a.download = name; a.click();
+  }
+  async function copyText(btn, text, label) {
+    try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; }
+    catch (e) { btn.textContent = 'Copy failed'; }
+    setTimeout(() => btn.textContent = label, 1500);
   }
 
+  // ---------- create ----------
   go.addEventListener('click', async () => {
-    // Same password as the slideshow's cloud sync (shared automatically if both pages are on the same site)
-    let pw = localStorage.getItem('cloudAppPassword') || '';
-    if (!pw) {
-      pw = (prompt('Enter your cloud password (only needed to upload, not to view):') || '').trim();
-      if (!pw) return;
-    }
     go.disabled = true; go.textContent = 'Uploading…'; err.textContent = '';
     try {
       const blob = await prepare(file);
       if (blob.size > MAX_BYTES) throw new Error('Image is over 10 MB.');
-      const resp = await fetch(API + '/qr-upload?ttl=' + $('ttl').value, {
-        method: 'POST', headers: { 'Content-Type': blob.type || 'image/jpeg', 'X-App-Password': pw }, body: blob
+      const resp = await authFetch('/qr-upload?ttl=' + ttlSeconds() + '&name=' + encodeURIComponent(file.name), {
+        method: 'POST', headers: { 'Content-Type': blob.type || 'image/jpeg' }, body: blob
       });
-      if (resp.status === 401) { localStorage.removeItem('cloudAppPassword'); throw new Error('Wrong password, try again.'); }
-      localStorage.setItem('cloudAppPassword', pw);
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok || !data.id) throw new Error(data.error || 'Upload failed.');
-      shareUrl = new URL('view.html', location.href).href + '?id=' + data.id + '&api=' + encodeURIComponent(API);
-      drawQR(shareUrl);
+      shareUrl = viewUrl(data.id);
+      drawQR($('qr'), shareUrl);
       $('link').innerHTML = '<a href="' + shareUrl + '" target="_blank" rel="noopener">' + shareUrl + '</a>';
       $('result').style.display = 'block';
       $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      loadList();
     } catch (e) {
       err.textContent = e.message || 'Something went wrong.';
     } finally {
       go.disabled = false; go.textContent = 'Create QR code';
     }
   });
+  $('dl').addEventListener('click', () => downloadCanvas($('qr'), 'image-qr.png'));
+  $('copy').addEventListener('click', () => copyText($('copy'), shareUrl, 'Copy link'));
 
-  $('dl').addEventListener('click', () => {
-    const a = document.createElement('a');
-    a.href = $('qr').toDataURL('image/png'); a.download = 'image-qr.png'; a.click();
-  });
-  $('copy').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(shareUrl); $('copy').textContent = 'Copied'; }
-    catch (e) { $('copy').textContent = 'Copy failed'; }
-    setTimeout(() => $('copy').textContent = 'Copy link', 1500);
-  });
+  // ---------- dashboard ----------
+  function expiryText(exp) {
+    if (!exp) return { text: 'Never expires', soon: false };
+    const s = exp - Date.now() / 1000;
+    const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+    let t;
+    if (d) t = d + 'd ' + h + 'h'; else if (h) t = h + 'h ' + m + 'm'; else t = Math.max(1, m) + 'm';
+    return { text: 'Expires in ' + t, soon: s < 3600 };
+  }
+
+  function renderItem(it) {
+    const url = viewUrl(it.id);
+    const box = document.createElement('div'); box.className = 'item';
+    const exp = expiryText(it.expiration);
+    const created = it.created ? new Date(it.created).toLocaleString() : '';
+    box.innerHTML =
+      '<div class="item-top"><img class="thumb" loading="lazy" alt="">' +
+      '<div class="item-info"><div class="item-name"></div><div class="item-meta"></div>' +
+      '<div class="item-meta exp"></div></div></div>' +
+      '<div class="item-actions"></div><div class="item-qr"><canvas class="qr"></canvas></div>';
+    box.querySelector('.thumb').src = API + '/i/' + it.id;
+    box.querySelector('.item-name').textContent = it.name || it.id;
+    box.querySelector('.item-meta').textContent = created;
+    const e = box.querySelector('.exp'); e.textContent = exp.text; if (exp.soon) e.classList.add('soon');
+
+    const actions = box.querySelector('.item-actions');
+    const add = (label, fn, cls) => {
+      const b = document.createElement('button'); b.className = 'btn sm' + (cls ? ' ' + cls : ''); b.textContent = label;
+      b.addEventListener('click', () => fn(b)); actions.appendChild(b); return b;
+    };
+    const qrBox = box.querySelector('.item-qr'), qrCanvas = qrBox.querySelector('canvas');
+    add('Show QR', b => {
+      if (qrBox.style.display === 'block') { qrBox.style.display = 'none'; b.textContent = 'Show QR'; return; }
+      drawQR(qrCanvas, url); qrBox.style.display = 'block'; b.textContent = 'Hide QR';
+    });
+    add('Download QR', () => { drawQR(qrCanvas, url); downloadCanvas(qrCanvas, 'qr-' + it.id + '.png'); });
+    add('Open', () => window.open(url, '_blank', 'noopener'));
+    add('Copy link', b => copyText(b, url, 'Copy link'));
+    add('Delete', async b => {
+      if (!confirm('Delete this image? Its QR code will stop working.')) return;
+      b.disabled = true;
+      try {
+        const r = await authFetch('/qr-delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: it.id }) });
+        if (!r.ok) throw new Error('Delete failed.');
+        box.remove();
+        if (!$('list').children.length) $('list').innerHTML = '<div class="empty">No active QR codes.</div>';
+      } catch (ex) { b.disabled = false; alert(ex.message); }
+    }, 'danger');
+    return box;
+  }
+
+  async function loadList() {
+    const list = $('list');
+    try {
+      const resp = await authFetch('/qr-list');
+      if (!resp.ok) throw new Error('Could not load the list.');
+      const data = await resp.json();
+      const now = Date.now() / 1000;
+      const items = (data.items || []).filter(it => !it.expiration || it.expiration > now);
+      list.innerHTML = '';
+      if (!items.length) { list.innerHTML = '<div class="empty">No active QR codes.</div>'; return; }
+      items.forEach(it => list.appendChild(renderItem(it)));
+    } catch (e) {
+      list.innerHTML = '<div class="empty"></div>';
+      list.firstChild.textContent = e.message || 'Could not load the list.';
+    }
+  }
+  $('refresh').addEventListener('click', loadList);
+
+  if (localStorage.getItem('cloudAppPassword')) loadList();
+  else $('list').innerHTML = '<div class="empty">Press Refresh to unlock your list.</div>';
 })();
 </script>
 </body>
