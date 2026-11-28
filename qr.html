@@ -2,195 +2,165 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Share via QR code</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Image to QR</title>
 <style>
-  :root { --bg:#0c0c0d; --panel:#17171a; --line:#2a2a2e; --text:#ece9e2; --muted:#8c8a86; --accent:#e0a458; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
-  .wrap { max-width:460px; margin:0 auto; padding:calc(32px + env(safe-area-inset-top)) 20px 48px; text-align:center; }
-  h1 { font-size:22px; font-weight:500; margin:0 0 6px; }
-  .sub { color:var(--muted); font-size:14px; margin:0 0 24px; }
-  label { display:block; text-align:left; font-size:13px; color:var(--muted); margin:16px 0 6px; }
-  select, input[type=url] { width:100%; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:4px; padding:11px; font-size:15px; }
-  .up { border:1px dashed var(--line); border-radius:6px; padding:16px; margin-top:18px; text-align:left; background:var(--panel); }
-  .up b { font-size:14px; font-weight:500; }
-  .up input[type=file] { width:100%; margin:10px 0; font-size:14px; color:var(--muted); }
-  #status { font-size:13px; color:var(--muted); margin-top:8px; min-height:18px; }
-  #status.err { color:#e07a5f; }
-  #qr { background:#fff; padding:16px; border-radius:8px; display:inline-block; margin:26px 0 10px; }
-  #qr img, #qr canvas { display:block; max-width:100%; height:auto; }
-  .link { color:var(--muted); font-size:12px; word-break:break-all; margin-bottom:18px; }
-  .btn { background:var(--accent); color:#201400; border:none; border-radius:4px; padding:12px 20px; font-size:14px; font-weight:600; cursor:pointer; margin:4px; }
+  :root { --bg:#0c0c0d; --panel:#17171a; --panel2:#1e1e22; --line:#2a2a2e; --text:#ece9e2; --muted:#8c8a86; --accent:#e0a458; --danger:#c96a4f; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; padding:40px 24px 60px; }
+  .wrap { max-width:560px; margin:0 auto; }
+  h1 { font-size:21px; font-weight:500; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:24px; }
+  .drop { border:1px dashed var(--line); border-radius:4px; padding:28px 16px; text-align:center; cursor:pointer; transition:.15s; }
+  .drop:hover, .drop.dragover { border-color:var(--accent); background:rgba(224,164,88,.05); }
+  .drop input { display:none; }
+  .drop-sub { font-size:12px; color:var(--muted); margin-top:4px; }
+  #preview { display:none; max-width:100%; max-height:260px; margin:18px auto 0; border:1px solid var(--line); border-radius:3px; }
+  .row { display:flex; align-items:center; justify-content:space-between; margin:18px 0 0; font-size:13px; color:var(--muted); }
+  select { background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:3px; padding:6px 8px; font-size:13px; }
+  .btn { background:var(--panel2); border:1px solid var(--line); color:var(--text); border-radius:3px; padding:11px 16px; font-size:14px; cursor:pointer; width:100%; margin-top:16px; }
+  .btn:hover { border-color:#444; }
+  .btn.primary { background:var(--accent); color:#201400; border-color:var(--accent); font-weight:600; }
   .btn:disabled { opacity:.5; cursor:not-allowed; }
-  .btn.alt { background:var(--panel); color:var(--text); border:1px solid var(--line); font-weight:400; }
-  .warn { background:#2a1f12; border:1px solid #5a4020; color:#e8c48a; font-size:13px; padding:10px 12px; border-radius:4px; margin-top:14px; display:none; text-align:left; }
-  @media print { body { background:#fff; color:#000; } .no-print { display:none !important; } .link { color:#000; } }
+  .card { display:none; margin-top:26px; background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:22px; text-align:center; }
+  #qr { background:#fff; padding:10px; border-radius:3px; width:260px; max-width:100%; height:auto; image-rendering:pixelated; }
+  .link { word-break:break-all; font-size:12px; color:var(--muted); margin-top:14px; }
+  .link a { color:var(--accent); }
+  .err { color:var(--danger); font-size:13px; margin-top:12px; min-height:1em; }
+  .two { display:flex; gap:10px; } .two .btn { margin-top:14px; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Scan to watch</h1>
-  <p class="sub">Point a phone camera at the code to open it. Viewers don’t need a password.</p>
+  <h1>Image to QR code</h1>
+  <div class="sub">Upload an image, get a QR code. Anyone who scans it can see the image without a password.</div>
 
-  <div class="no-print">
-    <div class="up">
-      <b>Upload an image</b>
-      <input type="file" id="file" accept="image/*">
-      <button class="btn" id="upload" style="margin:0">Upload &amp; make QR code</button>
-      <div id="status"></div>
-    </div>
+  <label class="drop" id="drop">
+    <input type="file" id="file" accept="image/*">
+    <div id="dropLabel">Click or drop an image here</div>
+    <div class="drop-sub">JPG, PNG, GIF, WebP, up to 10 MB</div>
+  </label>
+  <img id="preview" alt="Preview">
 
-    <label for="target">What should the code open?</label>
-    <select id="target"><option value="">All albums</option></select>
-    <label for="base">Viewer page address</label>
-    <input id="base" type="url" inputmode="url">
-    <div class="warn" id="warn">This address only works on this computer. Upload the files to your website first, then open this page from there so the QR code gets your real web address.</div>
+  <div class="row">
+    <span>Keep online for</span>
+    <select id="ttl">
+      <option value="0">Forever</option>
+      <option value="86400">1 day</option>
+      <option value="604800">7 days</option>
+      <option value="2592000">30 days</option>
+    </select>
   </div>
+  <button class="btn primary" id="go" disabled>Create QR code</button>
+  <div class="err" id="err"></div>
 
-  <div id="qr"></div>
-  <div class="link" id="link"></div>
-
-  <div class="no-print">
-    <button class="btn" id="dl">Download PNG</button>
-    <button class="btn alt" id="print">Print</button>
+  <div class="card" id="result">
+    <canvas id="qr"></canvas>
+    <div class="link" id="link"></div>
+    <div class="two">
+      <button class="btn" id="dl">Download QR (PNG)</button>
+      <button class="btn" id="copy">Copy link</button>
+    </div>
   </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>
-(function () {
-  const WORKER = 'https://slideshow.scotmorgan621.workers.dev';
+(() => {
+  // >>> Put the URL of your deployed worker (worker.js) here <<<
+  const API = 'https://slideshow.scotmorgan621.workers.dev';
+  const MAX_BYTES = 10 * 1024 * 1024;
+  const MAX_DIM = 2400;
+
   const $ = id => document.getElementById(id);
-  $('base').value = new URL('view.html', location.href).href;
+  const fileInput = $('file'), drop = $('drop'), preview = $('preview'), go = $('go'), err = $('err');
+  let file = null, shareUrl = '';
 
-  function draw() {
-    const u = new URL($('base').value || 'view.html', location.href);
-    u.search = '';
-    const v = $('target').value;
-    if (v.startsWith('album:')) u.searchParams.set('album', v.slice(6));
-    if (v.startsWith('img:')) u.searchParams.set('img', v.slice(4));
-    const url = u.href;
-    $('link').textContent = url;
-    $('warn').style.display = /^https?:\/\/(localhost|127\.|192\.168\.|10\.)/.test(url) || url.startsWith('file:') ? 'block' : 'none';
-    $('qr').innerHTML = '';
-    new QRCode($('qr'), { text: url, width: 260, height: 260, correctLevel: QRCode.CorrectLevel.M });
+  function pick(f) {
+    err.textContent = '';
+    $('result').style.display = 'none';
+    if (!f || !f.type.startsWith('image/')) { err.textContent = 'Please choose an image file.'; return; }
+    file = f;
+    preview.src = URL.createObjectURL(f);
+    preview.style.display = 'block';
+    $('dropLabel').textContent = f.name;
+    go.disabled = false;
   }
-  $('base').oninput = draw; $('target').onchange = draw;
+  fileInput.addEventListener('change', () => pick(fileInput.files[0]));
+  ['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('dragover'); }));
+  ['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('dragover'); }));
+  drop.addEventListener('drop', e => pick(e.dataTransfer.files[0]));
 
-  $('dl').onclick = () => {
-    const c = $('qr').querySelector('canvas'); if (!c) return;
-    const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'qr-code.png'; a.click();
-  };
-  $('print').onclick = () => window.print();
-
-  function setStatus(t, err) { $('status').textContent = t; $('status').className = err ? 'err' : ''; }
-  function addOption(value, text, select) {
-    const o = document.createElement('option'); o.value = value; o.textContent = text;
-    $('target').appendChild(o); if (select) $('target').value = value;
-  }
-
-  // ---------- upload ----------
-  // Uploading needs your cloud password (same one as the main slideshow page).
-  // It is remembered in this browser only. Viewing never needs it.
-  function getPw(force) {
-    let pw = force ? '' : (localStorage.getItem('cloudAppPassword') || '');
-    if (!pw) {
-      pw = prompt('Enter your cloud password to upload:') || '';
-      if (pw) localStorage.setItem('cloudAppPassword', pw);
-    }
-    return pw;
-  }
-
-  // Shrink big phone photos so they load fast when scanned
-  async function prepare(file) {
-    if (file.type === 'image/gif') return { blob: file, ext: 'gif' };
+  // Shrink big photos so the QR link opens fast on mobile data. GIFs are kept as-is.
+  async function prepare(f) {
+    const okType = ['image/jpeg','image/png','image/gif','image/webp','image/avif'].includes(f.type);
+    if (f.type === 'image/gif' && okType) return f;
     try {
-      const bmp = await createImageBitmap(file);
-      const max = 2000, s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+      const bmp = await createImageBitmap(f);
+      const scale = Math.min(1, MAX_DIM / Math.max(bmp.width, bmp.height));
+      if (okType && scale === 1 && f.size < 3 * 1024 * 1024) return f;
       const c = document.createElement('canvas');
-      c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
-      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
-      if (blob) return { blob, ext: 'jpg' };
-    } catch (e) {}
-    return { blob: file, ext: (file.name.split('.').pop() || 'jpg').toLowerCase() };
-  }
-
-  async function postUpload(form, pw) {
-    return fetch(WORKER + '/upload', { method: 'POST', headers: { 'X-App-Password': pw }, body: form });
-  }
-
-  async function findHash(name) {
-    for (let i = 0; i < 6; i++) {
-      const r = await fetch(WORKER + '/list?perPage=50&orderBy=created_at&orderDir=desc&query=' + encodeURIComponent(name));
-      if (r.ok) {
-        const f = ((await r.json()).data || []).find(x => x.name === name);
-        if (f) return f.hash;
-      }
-      await new Promise(res => setTimeout(res, 1000));
+      c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(bmp, 0, 0, c.width, c.height);
+      return await new Promise(res => c.toBlob(res, 'image/jpeg', 0.88));
+    } catch (e) {
+      return f; // browser couldn't decode it, send the original
     }
-    return null;
   }
 
-  $('upload').onclick = async () => {
-    const file = $('file').files[0];
-    if (!file) { setStatus('Choose an image first.', true); return; }
-    if (!file.type.startsWith('image/')) { setStatus('That file isn’t an image.', true); return; }
-    let pw = getPw(false); if (!pw) { setStatus('Password needed to upload.', true); return; }
-    $('upload').disabled = true; setStatus('Preparing image…');
-    try {
-      const { blob, ext } = await prepare(file);
-      const base = file.name.replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 40) || 'image';
-      const name = 'qrimg-' + Date.now() + '-' + base + '.' + ext;
-      const form = () => { const f = new FormData(); f.append('file', new File([blob], name, { type: blob.type })); return f; };
-      setStatus('Uploading…');
-      let r = await postUpload(form(), pw);
-      if (r.status === 401) {
-        localStorage.removeItem('cloudAppPassword');
-        pw = getPw(true); if (!pw) throw new Error('Password needed to upload.');
-        r = await postUpload(form(), pw);
-      }
-      if (r.status === 401) { localStorage.removeItem('cloudAppPassword'); throw new Error('Wrong password.'); }
-      if (!r.ok) throw new Error('Upload failed (' + r.status + ').');
-      setStatus('Making link…');
-      const hash = await findHash(name);
-      if (!hash) throw new Error('Uploaded, but couldn’t get its link yet. Reload and pick it from the list.');
-      addOption('img:' + hash, '🖼 ' + base + '.' + ext, true);
-      draw(); setStatus('Done! Scan the code below.');
-      $('file').value = '';
-    } catch (e) { setStatus(e.message || 'Something went wrong.', true); }
-    finally { $('upload').disabled = false; }
-  };
+  function drawQR(text) {
+    const qr = qrcode(0, 'M');
+    qr.addData(text); qr.make();
+    const n = qr.getModuleCount(), cell = 8, size = n * cell;
+    const c = $('qr'); c.width = size; c.height = size;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = '#000';
+    for (let r = 0; r < n; r++) for (let col = 0; col < n; col++)
+      if (qr.isDark(r, col)) ctx.fillRect(col * cell, r * cell, cell, cell);
+  }
 
-  // ---------- fill dropdown with albums + previously uploaded images ----------
-  (async function () {
+  go.addEventListener('click', async () => {
+    // Same password as the slideshow's cloud sync (shared automatically if both pages are on the same site)
+    let pw = localStorage.getItem('cloudAppPassword') || '';
+    if (!pw) {
+      pw = (prompt('Enter your cloud password (only needed to upload, not to view):') || '').trim();
+      if (!pw) return;
+    }
+    go.disabled = true; go.textContent = 'Uploading…'; err.textContent = '';
     try {
-      const dec = new TextDecoder();
-      const files = (await (await fetch(WORKER + '/list?perPage=200&orderBy=name&orderDir=asc')).json()).data || [];
-      files.forEach(f => {
-        const m = f.name.match(/^qrimg-(\d+)-(.+)$/);
-        if (m) addOption('img:' + f.hash, '🖼 ' + m[2]);
+      const blob = await prepare(file);
+      if (blob.size > MAX_BYTES) throw new Error('Image is over 10 MB.');
+      const resp = await fetch(API + '/qr-upload?ttl=' + $('ttl').value, {
+        method: 'POST', headers: { 'Content-Type': blob.type || 'image/jpeg', 'X-App-Password': pw }, body: blob
       });
-      const dead = new Set(), latest = {};
-      files.forEach(f => { const m = f.name.match(/^slideshowdel-(.+)-(\d+)\.zip$/); if (m) dead.add(m[1]); });
-      files.forEach(f => { const m = f.name.match(/^slideshow-(.+)-(\d+)\.zip$/);
-        if (m && !dead.has(m[1]) && (!latest[m[1]] || +m[2] > latest[m[1]].ts)) latest[m[1]] = { id: m[1], ts: +m[2], hash: f.hash }; });
-      for (const a of Object.values(latest)) {
-        const r = await fetch(WORKER + '/download/' + a.hash);
-        const reader = r.body.getReader(); let buf = new Uint8Array(0);
-        while (buf.length < 4096) { const { done, value } = await reader.read(); if (done) break; const n = new Uint8Array(buf.length + value.length); n.set(buf); n.set(value, buf.length); buf = n; }
-        reader.cancel().catch(() => {});
-        const v = new DataView(buf.buffer), nl = v.getUint16(26, true), el = v.getUint16(28, true), sz = v.getUint32(18, true);
-        let name = 'Album';
-        try { name = JSON.parse(dec.decode(buf.slice(30 + nl + el, 30 + nl + el + sz))).name || name; } catch (e) {}
-        addOption('album:' + a.id, '▶ ' + name);
-      }
-    } catch (e) { /* dropdown stays "All albums" */ }
-  })();
+      if (resp.status === 401) { localStorage.removeItem('cloudAppPassword'); throw new Error('Wrong password, try again.'); }
+      localStorage.setItem('cloudAppPassword', pw);
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.id) throw new Error(data.error || 'Upload failed.');
+      shareUrl = new URL('view.html', location.href).href + '?id=' + data.id + '&api=' + encodeURIComponent(API);
+      drawQR(shareUrl);
+      $('link').innerHTML = '<a href="' + shareUrl + '" target="_blank" rel="noopener">' + shareUrl + '</a>';
+      $('result').style.display = 'block';
+      $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch (e) {
+      err.textContent = e.message || 'Something went wrong.';
+    } finally {
+      go.disabled = false; go.textContent = 'Create QR code';
+    }
+  });
 
-  draw();
+  $('dl').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = $('qr').toDataURL('image/png'); a.download = 'image-qr.png'; a.click();
+  });
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(shareUrl); $('copy').textContent = 'Copied'; }
+    catch (e) { $('copy').textContent = 'Copy failed'; }
+    setTimeout(() => $('copy').textContent = 'Copy link', 1500);
+  });
 })();
 </script>
 </body>
