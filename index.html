@@ -28,6 +28,9 @@
   #bar.hide { opacity:0; pointer-events:none; }
   #bar button { background:rgba(0,0,0,.5); color:#fff; border:1px solid #444; border-radius:4px; padding:8px 14px; font-size:14px; }
   #prog { position:absolute; left:0; bottom:0; height:3px; background:var(--accent); width:0; z-index:2; }
+  #imgview { position:fixed; inset:0; background:#000; display:none; align-items:center; justify-content:center; z-index:5; }
+  #imgview img { max-width:100%; max-height:100%; object-fit:contain; }
+  #imgview .m { color:var(--muted); font-size:15px; padding:20px; text-align:center; }
   #load { position:fixed; inset:0; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; z-index:20; color:var(--muted); font-size:15px; }
 </style>
 </head>
@@ -42,6 +45,7 @@
   <div id="bar"><button id="close">← Back</button><span id="count"></span><button id="pp">Pause</button></div>
   <div id="prog"></div>
 </div>
+<div id="imgview"></div>
 <div id="load">Loading album…</div>
 
 <script>
@@ -180,7 +184,21 @@
   });
 
   // ---------- home ----------
+  async function showImage(hash) {
+    $('home').style.display = 'none';
+    const box = $('imgview'); box.style.display = 'flex';
+    box.innerHTML = '<div class="m">Loading image…</div>';
+    try {
+      const r = await fetch(WORKER + '/download/' + encodeURIComponent(hash));
+      if (!r.ok) throw new Error('x');
+      const url = URL.createObjectURL(await r.blob());
+      box.innerHTML = ''; const img = new Image(); img.src = url; box.appendChild(img);
+    } catch (e) { box.innerHTML = '<div class="m">Couldn’t load this image.<br>It may have been removed.</div>'; }
+  }
+
   (async function init() {
+    const imgHash = new URLSearchParams(location.search).get('img');
+    if (imgHash) { showImage(imgHash); return; }
     const list = $('list');
     try {
       const albums = await listAlbums();
