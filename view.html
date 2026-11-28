@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Image</title>
+<style>
+  :root { --bg:#0c0c0d; --panel2:#1e1e22; --line:#2a2a2e; --text:#ece9e2; --muted:#8c8a86; --accent:#e0a458; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; min-height:100%; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  body { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; padding:16px; gap:16px; }
+  img { max-width:100%; max-height:80vh; display:none; border-radius:3px; }
+  .msg { color:var(--muted); font-size:14px; text-align:center; }
+  a.btn { display:none; background:var(--accent); color:#201400; font-weight:600; font-size:14px; padding:11px 20px; border-radius:3px; text-decoration:none; }
+</style>
+</head>
+<body>
+  <div class="msg" id="msg">Loading…</div>
+  <img id="img" alt="Shared image">
+  <a class="btn" id="save" download="image">Save image</a>
+<script>
+(() => {
+  const p = new URLSearchParams(location.search);
+  const id = (p.get('id') || '').replace(/[^a-z0-9]/g, '');
+  const api = p.get('api') || '';
+  const img = document.getElementById('img'), msg = document.getElementById('msg'), save = document.getElementById('save');
+  if (!id || !/^https:\/\//.test(api)) { msg.textContent = 'This link is not valid.'; return; }
+
+  const src = api.replace(/\/$/, '') + '/i/' + id;
+  let tries = 0;
+  img.onload = () => { msg.style.display = 'none'; img.style.display = 'block'; save.href = src; save.style.display = 'inline-block'; };
+  img.onerror = () => {
+    // A brand-new upload can take a few seconds to show up everywhere, so retry briefly
+    if (++tries < 6) setTimeout(() => { img.src = src + '?t=' + tries; }, 1500);
+    else msg.textContent = 'Image not found. It may have expired.';
+  };
+  img.src = src;
+})();
+</script>
+</body>
+</html>
