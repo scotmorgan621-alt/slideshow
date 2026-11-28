@@ -98,6 +98,10 @@
 <script>
 (() => {
   const API = 'https://slideshow.scotmorgan621.workers.dev';
+  // Address people land on after scanning. Served by the Worker, so it never points to GitHub.
+  // For a link that doesn't contain your account name either, add a custom domain to the
+  // Worker in Cloudflare and put it here, e.g. 'https://img.yourdomain.com'.
+  const SHARE_BASE = API;
   const MAX_BYTES = 10 * 1024 * 1024;
   const MAX_DIM = 2400;
   const MAX_TTL = 365 * 86400;
@@ -107,7 +111,7 @@
   const unitEl = $('unit'), amountEl = $('amount');
   let file = null, shareUrl = '';
 
-  const viewUrl = id => new URL('view.html', location.href).href + '?id=' + id + '&api=' + encodeURIComponent(API);
+  const viewUrl = id => SHARE_BASE.replace(/\/$/, '') + '/v/' + id;
 
   // ---------- password (same one the slideshow's cloud sync uses) ----------
   async function authFetch(path, opts) {
